@@ -8,17 +8,22 @@
 # 自走対象外の決定（--no-goal で作った）:
 #   人が受け入れたときだけ --accepted を付けて Done にする。
 #
+# --ship（自走の既定）:
+#   完了判定のあと、ブランチを push し、PR を作ってマージしてから Done にする。
+#   作業ツリーがきれい（すべてコミット済み）でないと失敗する。マージできなければ Done にしない。
+#
 # 使い方:
-#   echo "2〜4 文の要約" | scripts/linear/finish.sh <THI-n> [--pr <url>] [--adr <path>] [--accepted]
+#   echo "2〜4 文の要約" | scripts/linear/finish.sh <THI-n> [--ship] [--pr <url>] [--adr <path>] [--accepted]
 source "$(dirname "$0")/_lib.sh"
 
 id="${1:?Issue ID を指定してください}"; shift
-pr="" ; adr="" ; accepted=0
+pr="" ; adr="" ; accepted=0 ; ship=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --pr) pr="$2"; shift 2 ;;
     --adr) adr="$2"; shift 2 ;;
     --accepted) accepted=1; shift ;;
+    --ship) ship=1; shift ;;
     *) die "不明なオプション: $1" ;;
   esac
 done
@@ -41,6 +46,31 @@ fi
 
 issue="$(olinear issue "$id" --workspace "$LINEAR_WORKSPACE")"
 
+if [[ $ship -eq 1 ]]; then
+  command -v gh >/dev/null || die "gh が必要です"
+  [[ -z "$(git status --porcelain)" ]] || die "未コミットの変更があります。すべてコミットしてから --ship してください"
+  branch="$(git branch --show-current)"
+  base="${SHIP_BASE:-main}"
+  [[ -n "$branch" && "$branch" != "$base" ]] || die "$base 以外のブランチで実行してください（現在: ${branch:-detached}）"
+  git push -u origin "$branch" >&2 || die "push に失敗しました"
+  pr="$(gh pr view "$branch" --json url,state --jq 'select(.state=="OPEN") | .url' 2>/dev/null || true)"
+  if [[ -z "$pr" ]]; then
+    title="$id: $(jq -r '.issue.title' <<<"$issue")"
+    pr="$(gh pr create --base "$base" --head "$branch" --title "$title" --body-file - <<MD
+${summary}
+
+- Linear: $(jq -r '.issue.url' <<<"$issue")
+- 完了判定: \`scripts/linear/check.sh ${id}\` → GOAL MET
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+MD
+)" || die "PR の作成に失敗しました"
+  fi
+  gh pr merge "$pr" --merge >&2 || die "PR をマージできませんでした（$pr）。競合を解消してから再実行してください"
+  [[ "$(gh pr view "$pr" --json state --jq .state)" == "MERGED" ]] || die "PR がマージされていません（$pr）"
+  echo "マージしました: $pr"
+fi
+
 if [[ -n "$pr" ]]; then
   olinear attach "$id" --workspace "$LINEAR_WORKSPACE" --url "$pr" --title "PR" >/dev/null
 fi
@@ -50,7 +80,7 @@ olinear comment add "$id" --workspace "$LINEAR_WORKSPACE" --body-file - >/dev/nu
 
 ${summary}
 ${pr:+
-- PR: ${pr}}${adr:+
+- PR: ${pr}$([[ $ship -eq 1 ]] && echo "（マージ済み）")}${adr:+
 - ADR: \`${adr}\`}${verdict:+
 - ${verdict}}
 MD
