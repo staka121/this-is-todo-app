@@ -72,11 +72,11 @@
      ├─ GLOSSARY.md / docs/adr/      用語と、引き返しにくい判断
      ├─ Linear Issue                 決めたこと・なぜ・完了の条件・自走の範囲
      └─ goals/<ID>/check.sh          完了判定（ハッシュを Issue に記録）
- └─ goal.sh <ID> → /goal …          AI が自走（人は関わらない）
+ └─ goal.sh <ID> --launch           Orca の新しいワークツリーで claude が /goal を開始（AI が起動する）
      ├─ 迷ったら Issue の「自走の範囲」→ ADR → GLOSSARY の順に拠り所にする
      ├─ 範囲内の判断 → 自分で決め、意思決定が変わり得るものは observe.sh autonomy
      ├─ 範囲外の判断 → observe.sh blocked で記録して止まる
-     └─ finish.sh … 自分で check.sh を実行し、GOAL MET なら完了を記録して Done
+     └─ finish.sh --ship … check.sh が GOAL MET なら push → PR → マージ → 完了を記録して Done
 人: 気が向いたときに完了コメントと「🤖 自律判断」を読む（操作は不要）
 ```
 
@@ -87,7 +87,7 @@
 3. **`goals/<id>/check.sh` を書き換えない。** 書き換えると `check.sh` が `GOAL TAMPERED` を出し、自走は失敗扱いになる。条件が間違っていると思ったら、それも `blocked` として人に返す。
 4. **テストを消す・弱めることで条件を満たさない。**
 5. **新しい Issue を作らない。** 自走中に見つけたことは `concern` か `autonomy` のコメントにする。
-6. 作り終えたら `finish.sh <id>` を実行する。`finish.sh` が自分で完了判定し、満たしていれば Done にする。満たしていなければ失敗するので、作業に戻る。
+6. 作り終えたら、変更をすべてコミットして `finish.sh <id> --ship` を実行する。`finish.sh` が自分で完了判定し、満たしていれば PR を作ってマージし、Done にする。満たしていない・マージできない場合は失敗するので、作業に戻る（競合は自分で解消してよい）。
 
 ## 日常の確認
 
@@ -105,10 +105,10 @@ scripts/linear/now.sh          # 現状把握（進行中）と 今何すべき�
 | --- | --- |
 | `decide.sh "<決めたこと>" --why "<理由>" --check "<cmd>"... [--may ...] [--ask ...] [--dry-run]` | 意思決定を Issue として記録し、完了判定を生成（通常は `decide` スキルから呼ぶ） |
 | `check.sh <id>` | 完了判定を実行（`GOAL MET` / `GOAL NOT MET` / `GOAL TAMPERED`） |
-| `goal.sh <id> [--max-turns N] [--run]` | `/goal` の条件文を表示、または非対話で自走 |
+| `goal.sh <id> [--max-turns N] [--launch\|--run] [--dry-run]` | `--launch`：Orca の新しいワークツリーで claude を起動し `/goal` を送る（decide スキルが使う）／`--run`：ここで非対話実行／なし：条件文を表示 |
 | `start.sh <id>` | 着手（Backlog / Todo のときだけ In Progress へ） |
 | `echo 本文 \| observe.sh <id> <decision\|change\|blocked\|concern\|autonomy>` | 観測をコメントで記録 |
-| `echo 要約 \| finish.sh <id> [--pr URL] [--adr PATH] [--accepted]` | 完了を記録して Done へ（自走対象は完了判定を満たしたときだけ。対象外は `--accepted` のときだけ） |
+| `echo 要約 \| finish.sh <id> [--ship] [--pr URL] [--adr PATH] [--accepted]` | 完了を記録して Done へ（自走対象は完了判定を満たしたときだけ。対象外は `--accepted` のときだけ）。`--ship` で push・PR 作成・マージまで行う |
 | `now.sh [--next N]` | 現状把握と次の候補 |
 | `adr.sh "<タイトル>" [<id>]` | `docs/adr/` に ADR の雛形を作成 |
 

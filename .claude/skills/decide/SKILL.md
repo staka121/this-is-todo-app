@@ -41,6 +41,7 @@ grilling の決定木には、通常の論点に加えて **必ず次の 4 つ�
 ## 3. 確認してから記録する
 
 まず `--dry-run` で Issue 本文と完了判定を人に見せ、合意を取る。
+**この合意が、記録と自走の開始の両方への同意になる。** 合意のあとは、人にもう一度確認せずに 4 まで進める。
 
 ```bash
 scripts/linear/decide.sh "<決めたこと>" --why "<理由>" \
@@ -53,15 +54,21 @@ MD
 
 合意できたら `--dry-run` を外して実行する。`goals/<ID>/check.sh` が生成され、そのハッシュが Issue に記録される。
 
-## 4. 自走へ渡す
+## 4. 自走へ渡す（AI が実行する。人は /goal を打たない）
+
+決定の成果物（`goals/<ID>/`、受け入れテスト、ADR、GLOSSARY）をコミットしてから、自走を起動する。
 
 ```bash
-scripts/linear/goal.sh <ID>          # /goal の行を表示する → 人がそのまま貼る
-scripts/linear/goal.sh <ID> --run    # または非対話の claude で自走させる
+git add goals/<ID> docs e2e GLOSSARY.md 2>/dev/null; git commit -m "Decide <ID>: <決めたこと>"
+scripts/linear/goal.sh <ID> --launch
 ```
 
-ここで人の手を離れる。人が次に関わるのは `⛔ 判断待ち` に答えるときだけ。
-完了条件を満たせば `finish.sh` が自動で Done にするので、受け入れの操作はない。
+`--launch` は Orca で新しいワークツリー（Linear の Issue に紐付く）を作り、そこで claude を起動して `/goal` を送る。
+grilling の経緯を知らない新しいセッションが、Issue・ADR・GLOSSARY だけを頼りに進むことになる。
+起動できなかったときだけ、`scripts/linear/goal.sh <ID>` で `/goal` の行を表示し、人に貼ってもらう。
+
+人には、Linear の Issue と Orca のワークツリー名を伝えて終える。ここで人の手を離れる。人が次に関わるのは `⛔ 判断待ち` に答えるときだけ。
+完了条件を満たせば `finish.sh --ship` が PR を作ってマージし、Done にするので、受け入れの操作もマージの操作もない。
 1 の「完了の条件」は「これが通れば受け入れてよい」と人が言える内容まで詰める。
 完了条件の質が成果物の質になるのは受け入れたトレードオフで、補うのは人の確認ではなくこのプロセス自体の改善（`docs/adr/0002`）。
 
