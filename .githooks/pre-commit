@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# コミット前に、ステージした変更に秘密情報が入っていないかを Betterleaks で確かめる。
+# 有効化: npm install（prepare で core.hooksPath を設定）または git config core.hooksPath .githooks
+exec "$(git rev-parse --show-toplevel)/scripts/secrets/scan.sh" --staged

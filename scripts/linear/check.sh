@@ -10,7 +10,7 @@ id="${1:?Issue ID を指定してください}"
 file="$(git rev-parse --show-toplevel)/goals/$id/check.sh"
 [[ -x "$file" ]] || die "$file がありません（decide.sh --check で作られます）"
 
-expected="$(olinear issue "$id" --workspace "$LINEAR_WORKSPACE" \
+expected="$(olinear issue "$id" \
   | jq -r '.issue.description // ""' | grep -o 'check-sha256: [0-9a-f]\{64\}' | cut -d' ' -f2 || true)"
 actual="$(shasum -a 256 "$file" | cut -d' ' -f1)"
 if [[ -z "$expected" || "$expected" != "$actual" ]]; then

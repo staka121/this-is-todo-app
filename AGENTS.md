@@ -112,7 +112,20 @@ scripts/linear/now.sh          # 現状把握（進行中）と 今何すべき�
 | `now.sh [--next N]` | 現状把握と次の候補 |
 | `adr.sh "<タイトル>" [<id>]` | `docs/adr/` に ADR の雛形を作成 |
 
-設定は環境変数 `LINEAR_TEAM`（既定 `THI`）と `LINEAR_WORKSPACE` で上書きできる。
+設定は環境変数 `LINEAR_TEAM`（既定 `THI`）と `LINEAR_WORKSPACE`（既定なし＝Orca が接続中のワークスペース）で上書きできる。
+
+## 秘密情報（公開リポジトリ）
+
+このリポジトリは公開する。API キー・トークン・個人情報（メールアドレス、ローカルの絶対パス、Linear のワークスペース ID など）をコミットしない。
+
+| どこで | 何をする |
+| --- | --- |
+| コミット前 | `.githooks/pre-commit` がステージした追加行を Betterleaks で検査する（`npm install` で有効になる） |
+| `finish.sh --ship` の push 前 | `origin/main..HEAD` の追加行を検査し、見つかれば止まる |
+| GitHub Actions | `.github/workflows/betterleaks.yml` が全履歴を検査する |
+
+手元で全履歴を見るときは `npm run scan:secrets`。`betterleaks` が無ければ Docker イメージで動く。
+検出されたら、値を取り除いてからやり直す。検査を飛ばす（`--no-verify` など）ことで通さない。
 
 ## 安全上の約束
 

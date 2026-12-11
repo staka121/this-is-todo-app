@@ -88,7 +88,7 @@ if [[ $dry -eq 1 ]]; then
   exit 0
 fi
 
-args=(create --team "$LINEAR_TEAM" --workspace "$LINEAR_WORKSPACE" --title "$title" --state "$state" --assignee me --body-file -)
+args=(create --team "$LINEAR_TEAM" --title "$title" --state "$state" --assignee me --body-file -)
 [[ -n "$label" ]] && args+=(--label "$label")
 [[ -n "$project" ]] && args+=(--project "$project")
 

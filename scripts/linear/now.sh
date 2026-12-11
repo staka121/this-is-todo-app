@@ -6,7 +6,7 @@ source "$(dirname "$0")/_lib.sh"
 next=3
 [[ "${1:-}" == "--next" ]] && next="${2:-3}"
 
-issues="$(olinear list --filter open --team "$LINEAR_TEAM" --workspace "$LINEAR_WORKSPACE")"
+issues="$(olinear list --filter open --team "$LINEAR_TEAM")"
 
 echo "■ 現状把握（進行中）"
 jq -r '[.issues[] | select(.state.type=="started")]

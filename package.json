@@ -8,7 +8,9 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "scan:secrets": "scripts/secrets/scan.sh --history"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

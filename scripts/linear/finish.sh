@@ -10,6 +10,7 @@
 #
 # --ship（自走の既定）:
 #   完了判定のあと、ブランチを push し、PR を作ってマージしてから Done にする。
+#   push の前に scripts/secrets/scan.sh で秘密情報を検査し、見つかれば止まる。
 #   作業ツリーがきれい（すべてコミット済み）でないと失敗する。マージできなければ Done にしない。
 #
 # 使い方:
@@ -44,7 +45,7 @@ if [[ -x "$goal_file" ]]; then
   fi
 fi
 
-issue="$(olinear issue "$id" --workspace "$LINEAR_WORKSPACE")"
+issue="$(olinear issue "$id")"
 
 if [[ $ship -eq 1 ]]; then
   command -v gh >/dev/null || die "gh が必要です"
@@ -52,6 +53,10 @@ if [[ $ship -eq 1 ]]; then
   branch="$(git branch --show-current)"
   base="${SHIP_BASE:-main}"
   [[ -n "$branch" && "$branch" != "$base" ]] || die "$base 以外のブランチで実行してください（現在: ${branch:-detached}）"
+  # 公開リポジトリなので、push する前に秘密情報が入っていないかを確かめる。
+  git fetch -q origin "$base" || die "origin/$base を取得できませんでした"
+  "$(git rev-parse --show-toplevel)/scripts/secrets/scan.sh" --range "origin/$base..HEAD" >&2 \
+    || die "秘密情報の可能性がある変更があります（betterleaks）。取り除いてから再実行してください"
   git push -u origin "$branch" >&2 || die "push に失敗しました"
   pr="$(gh pr view "$branch" --json url,state --jq 'select(.state=="OPEN") | .url' 2>/dev/null || true)"
   if [[ -z "$pr" ]]; then
@@ -72,10 +77,10 @@ MD
 fi
 
 if [[ -n "$pr" ]]; then
-  olinear attach "$id" --workspace "$LINEAR_WORKSPACE" --url "$pr" --title "PR" >/dev/null
+  olinear attach "$id" --url "$pr" --title "PR" >/dev/null
 fi
 
-olinear comment add "$id" --workspace "$LINEAR_WORKSPACE" --body-file - >/dev/null <<MD
+olinear comment add "$id" --body-file - >/dev/null <<MD
 **✅ 完了** — $(now_iso)
 
 ${summary}
@@ -90,7 +95,7 @@ if [[ $accepted -eq 1 ]]; then
   if [[ "$type" == "completed" || "$type" == "canceled" ]]; then
     echo "$id: すでに $(jq -r '.issue.state.name' <<<"$issue") のため状態は変更しません"
   else
-    olinear status set "$id" --workspace "$LINEAR_WORKSPACE" --to "Done" >/dev/null
+    olinear status set "$id" --to "Done" >/dev/null
     echo "$id: → Done"
   fi
 else
