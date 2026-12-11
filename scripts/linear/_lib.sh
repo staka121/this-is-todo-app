@@ -4,7 +4,8 @@ set -euo pipefail
 
 # --- 設定（環境変数で上書き可） -----------------------------------------
 LINEAR_TEAM="${LINEAR_TEAM:-THI}"
-LINEAR_WORKSPACE="${LINEAR_WORKSPACE:-52262a99-3b26-42c7-a34b-3a57ecac6f79}"
+# 未設定なら Orca が接続中のワークスペースを使う。複数つないでいるときだけ ID を指定する。
+LINEAR_WORKSPACE="${LINEAR_WORKSPACE:-}"
 ORCA="${ORCA_CLI_COMMAND:-orca}"
 
 die() { echo "error: $*" >&2; exit 1; }
@@ -15,6 +16,7 @@ command -v "$ORCA" >/dev/null || die "orca CLI が見つかりません: $ORCA"
 # orca linear を JSON で実行し、ok=false なら error を表示して終了する。
 olinear() {
   local out
+  if [[ -n "$LINEAR_WORKSPACE" ]]; then set -- "$@" --workspace "$LINEAR_WORKSPACE"; fi
   out="$("$ORCA" linear "$@" --json 2>&1)" || true
   if ! jq -e . >/dev/null 2>&1 <<<"$out"; then
     die "orca linear $1 の出力が JSON ではありません: $out"
@@ -33,7 +35,7 @@ issue_target() {
   if [[ "$id" == "current" ]]; then
     echo "--current"
   else
-    echo "$id --workspace $LINEAR_WORKSPACE"
+    echo "$id"
   fi
 }
 

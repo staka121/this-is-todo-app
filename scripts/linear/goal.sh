@@ -25,7 +25,7 @@ while [[ $# -gt 0 ]]; do
 done
 [[ -x "$(git rev-parse --show-toplevel)/goals/$id/check.sh" ]] \
   || die "goals/$id/check.sh がありません。自走対象の決定ではありません"
-title="$(olinear issue "$id" --workspace "$LINEAR_WORKSPACE" | jq -r '.issue.title')"
+title="$(olinear issue "$id" | jq -r '.issue.title')"
 
 condition="$(cat <<TXT
 ${id}「${title}」を完了させる。AGENTS.md の「自走モード」に従い、人に質問せずに進める。
